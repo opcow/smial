@@ -73,6 +73,7 @@ jobs:
       - name: Package (macOS)
         if: matrix.os == 'macos-latest'
         run: |
+          codesign --verify --deep --strict --verbose=2 build/Smial.app
           mkdir dist
           cp -R build/Smial.app dist/
           tar -czf ${{ matrix.archive }} -C dist Smial.app

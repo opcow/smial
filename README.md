@@ -80,8 +80,10 @@ open build/Smial.app           # macOS (or double-click it in Finder)
 ```
 
 On macOS the build is an Apple Silicon `Smial.app` bundle (Retina-aware). Copy it to
-`/Applications` if you like. The release download isn't signed or notarized, so the first
-launch is blocked by Gatekeeper: either right-click → **Open**, or clear the quarantine flag:
+`/Applications` if you like. The release download is only ad-hoc signed (not notarized), so
+the first launch is blocked by Gatekeeper: right-click → **Open** (or System Settings →
+Privacy & Security → **Open Anyway**). If macOS instead says the app "is damaged and can't be
+opened", clear the quarantine flag:
 
 ```sh
 xattr -dr com.apple.quarantine Smial.app

@@ -159,6 +159,14 @@ elseif(APPLE)
     MACOSX_BUNDLE_BUNDLE_VERSION          ${SMIAL_VERSION}
     MACOSX_BUNDLE_COPYRIGHT               "See LICENSE"
   )
+  # Ad-hoc sign the whole bundle. The linker only signs the executable, which leaves
+  # Info.plist unsealed; a downloaded (quarantined) bundle like that is reported by
+  # Gatekeeper as "damaged". A bundle-wide ad-hoc signature turns that into the usual
+  # "unverified developer" prompt (right-click > Open). Not a Developer ID signature.
+  add_custom_command(TARGET smial POST_BUILD
+    COMMAND codesign --force --deep --sign - $<TARGET_BUNDLE_DIR:smial>
+    COMMENT "Ad-hoc signing Smial.app"
+  )
 else()
   # Linux: hidapi uses the hidraw backend (install libudev-dev)
   # nfd uses GTK3 (install libgtk-3-dev) or xdg-desktop-portal
