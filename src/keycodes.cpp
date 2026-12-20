@@ -242,6 +242,15 @@ uint16_t kcParse(const std::string& raw) {
         return (uint16_t)std::stoul(s, nullptr, 16);
     auto it = KC.find(s);
     if (it != KC.end()) return it->second;
+    // Mixed-case names (Keychron LOpt/LCmd/MCtrl/...) never match the uppercased
+    // input above; fall back to a case-insensitive scan.
+    for (auto& [n, c] : KC) {
+        if (n.size() != s.size()) continue;
+        bool eq = true;
+        for (size_t i = 0; i < n.size() && eq; i++)
+            eq = toupper((unsigned char)n[i]) == (unsigned char)s[i];
+        if (eq) return c;
+    }
     throw std::runtime_error("Unknown keycode: " + raw);
 }
 
@@ -258,6 +267,7 @@ static const char* categoryOf(uint16_t c) {
     if (c == 0x32) return "Special";                                       // NUHS (groups w/ Intl)
     if (c >= 0x04 && c <= 0x1D) return "Alpha";                            // A-Z
     if (c >= 0xE0 && c <= 0xE7) return "Mods";                             // LCTL..RGUI
+    if (c >= 0x7E00 && c <= 0x7E03) return "Mods";                         // Keychron Mac LOpt/ROpt/LCmd/RCmd
     if ((c >= 0x3A && c <= 0x45) || (c >= 0x68 && c <= 0x73)) return "Fn"; // F1-F24
     if ((c >= 0x1E && c <= 0x27) || (c >= 0x2D && c <= 0x38) ||
         (c >= 0x0200 && c <= 0x02FF)) return "Symbols";                    // digits, punct, shifted
@@ -303,9 +313,12 @@ const std::vector<KcCategory>& keycodeCategories() {
         if (catName == "Mods") {
             // Fixed left-then-right, Ctl→Sft→Alt→Gui order
             std::sort(cat.entries.begin(), cat.entries.end(), [](const auto& a, const auto& b) {
-                static const char* ord[] = {"LCTL","LSFT","LALT","LGUI","RCTL","RSFT","RALT","RGUI"};
-                int ai = 8, bi = 8;
-                for (int i = 0; i < 8; i++) {
+                // PC mods, then the Keychron Mac Option/Command keys (stock Mac layer).
+                static const char* ord[] = {"LCTL","LSFT","LALT","LGUI","RCTL","RSFT","RALT","RGUI",
+                                            "LOpt","LCmd","ROpt","RCmd"};
+                constexpr int N = (int)(sizeof(ord) / sizeof(*ord));
+                int ai = N, bi = N;
+                for (int i = 0; i < N; i++) {
                     if (a.first == ord[i]) ai = i;
                     if (b.first == ord[i]) bi = i;
                 }
@@ -365,9 +378,9 @@ static void buildDesc() {
     d("PIPE","| (Pipe)");     d("DQUO","\" (Double Quote)"); d("TILD","~ (Tilde)");
     d("LT","< (Less Than)");  d("GT","> (Greater Than)"); d("QUES","? (Question Mark)");
     // Modifiers
-    d("LCTL","Left Control"); d("LSFT","Left Shift");  d("LALT","Left Alt");
-    d("LGUI","Left GUI (Win/Cmd)"); d("RCTL","Right Control"); d("RSFT","Right Shift");
-    d("RALT","Right Alt / AltGr");  d("RGUI","Right GUI (Win/Cmd)");
+    d("LCTL","Left Control"); d("LSFT","Left Shift");  d("LALT","Left Alt / Option");
+    d("LGUI","Left GUI (Win / Command)"); d("RCTL","Right Control"); d("RSFT","Right Shift");
+    d("RALT","Right Alt / AltGr / Option");  d("RGUI","Right GUI (Win / Command)");
     // Media / consumer
     d("PWR","Power");   d("SLEP","Sleep");  d("WAKE","Wake");
     d("MUTE","Mute");   d("VOLU","Volume Up"); d("VOLD","Volume Down");
