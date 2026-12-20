@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - 'v*'
+  # Manual test build from any branch: builds all platforms and uploads the
+  # archives as workflow artifacts. Only tag pushes publish a GitHub Release.
+  workflow_dispatch:
 
 # Needed to create/update the GitHub Release and upload assets
 permissions:
@@ -29,6 +32,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags, for the version fallback on manual builds
 
       # GLFW needs X11 dev headers; nfd needs GTK3; hidapi (hidraw backend) needs libudev
       - name: Install Linux dependencies
@@ -43,7 +48,13 @@ jobs:
             libgl1-mesa-dev
 
       - name: Configure
-        run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+        shell: bash
+        run: |
+          # Tag builds use the tag (v1.2.3 -> 1.2.3); manual builds fall back to
+          # the latest git tag via CMake (needs the tags fetched, see checkout).
+          VER=""
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DSMIAL_VERSION="$VER"
 
       - name: Build
         run: cmake --build build --config Release
@@ -57,14 +68,30 @@ jobs:
           Copy-Item build/Release/hidapi.dll   dist/
           Compress-Archive -Path dist/* -DestinationPath ${{ matrix.archive }}
 
-      - name: Package (macOS / Linux)
-        if: matrix.os != 'windows-latest'
+      # Smial.app bundle (Apple Silicon, built on macos-latest). tar keeps the
+      # executable bit and bundle layout intact.
+      - name: Package (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          mkdir dist
+          cp -R build/Smial.app dist/
+          tar -czf ${{ matrix.archive }} -C dist Smial.app
+
+      - name: Package (Linux)
+        if: matrix.os == 'ubuntu-latest'
         run: |
           mkdir dist
           cp build/smial dist/
           tar -czf ${{ matrix.archive }} -C dist .
 
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: smial-${{ matrix.name }}
+          path: ${{ matrix.archive }}
+
       - name: Upload to release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ matrix.archive }}

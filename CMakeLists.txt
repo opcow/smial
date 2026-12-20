@@ -23,7 +23,16 @@ FetchContent_Declare(hidapi
   GIT_SHALLOW    TRUE
   OVERRIDE_FIND_PACKAGE
 )
+# Static on macOS/Linux: a shared libhidapi is linked via @rpath/$ORIGIN to the build
+# tree and isn't shipped, so the released binary couldn't start. (Windows keeps the DLL;
+# it's copied next to smial.exe below and packaged.) CMP0077 NEW lets this plain
+# variable override hidapi's option(BUILD_SHARED_LIBS ... ON).
+if(NOT WIN32)
+  set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+  set(BUILD_SHARED_LIBS OFF)
+endif()
 FetchContent_MakeAvailable(hidapi)
+unset(BUILD_SHARED_LIBS)
 
 # ── GLFW ─────────────────────────────────────────────────────────────────────
 FetchContent_Declare(glfw
@@ -39,9 +48,12 @@ FetchContent_MakeAvailable(glfw)
 # ── Dear ImGui ───────────────────────────────────────────────────────────────
 # docking branch: enables multi-viewport so popups (e.g. the keycode picker) can
 # float as separate OS windows, draggable outside the main window.
+# Pinned to a docking release tag rather than the moving branch, so a fresh
+# configure (or CI) can't pull in API removals unannounced. 1.92+ also rasterizes
+# fonts at each viewport's framebuffer scale, which is what keeps text sharp on Retina.
 FetchContent_Declare(imgui
   GIT_REPOSITORY https://github.com/ocornut/imgui.git
-  GIT_TAG        docking
+  GIT_TAG        v1.93.1-docking
   GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(imgui)
@@ -122,6 +134,31 @@ elseif(APPLE)
   )
   # Suppress macOS OpenGL deprecation warnings (OpenGL still works, just deprecated since 10.14)
   target_compile_definitions(smial PRIVATE GL_SILENCE_DEPRECATION)
+
+  # Build as Smial.app so it launches from Finder/Dock. The binary inside is still
+  # the CLI too: Smial.app/Contents/MacOS/Smial <command>.
+  # Version: -DSMIAL_VERSION=x.y.z wins (CI passes the tag); else the latest git tag.
+  if(NOT SMIAL_VERSION)
+    execute_process(
+      COMMAND git describe --tags --abbrev=0
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+      OUTPUT_VARIABLE SMIAL_GIT_TAG OUTPUT_STRIP_TRAILING_WHITESPACE
+      ERROR_QUIET)
+    string(REGEX REPLACE "^v" "" SMIAL_VERSION "${SMIAL_GIT_TAG}")
+  endif()
+  if(NOT SMIAL_VERSION)
+    set(SMIAL_VERSION "0.0.0")
+  endif()
+  set_target_properties(smial PROPERTIES
+    MACOSX_BUNDLE                         TRUE
+    OUTPUT_NAME                           Smial
+    MACOSX_BUNDLE_INFO_PLIST              ${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in
+    MACOSX_BUNDLE_BUNDLE_NAME             Smial
+    MACOSX_BUNDLE_GUI_IDENTIFIER          com.github.opcow.smial
+    MACOSX_BUNDLE_SHORT_VERSION_STRING    ${SMIAL_VERSION}
+    MACOSX_BUNDLE_BUNDLE_VERSION          ${SMIAL_VERSION}
+    MACOSX_BUNDLE_COPYRIGHT               "See LICENSE"
+  )
 else()
   # Linux: hidapi uses the hidraw backend (install libudev-dev)
   # nfd uses GTK3 (install libgtk-3-dev) or xdg-desktop-portal

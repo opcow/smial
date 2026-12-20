@@ -75,7 +75,23 @@ Run it with **no arguments** to launch the desktop GUI:
 
 ```powershell
 build\Release\smial.exe        # Windows
-./build/smial                  # macOS/Linux
+open build/Smial.app           # macOS (or double-click it in Finder)
+./build/smial                  # Linux
+```
+
+On macOS the build is an Apple Silicon `Smial.app` bundle (Retina-aware). Copy it to
+`/Applications` if you like. The release download isn't signed or notarized, so the first
+launch is blocked by Gatekeeper: either right-click → **Open**, or clear the quarantine flag:
+
+```sh
+xattr -dr com.apple.quarantine Smial.app
+```
+
+For CLI use on macOS, call the binary inside the bundle (a symlink makes it shorter):
+
+```sh
+Smial.app/Contents/MacOS/Smial features
+ln -s /Applications/Smial.app/Contents/MacOS/Smial /usr/local/bin/smial
 ```
 
 Connect the keyboard and use the **Keyboard / Features / Tap Dance / Timing / Combos /

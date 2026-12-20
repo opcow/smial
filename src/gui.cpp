@@ -1419,6 +1419,10 @@ int gui_main() {
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);  // fixed-size window
 #ifdef __APPLE__
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+    // Full-resolution framebuffer on Retina (GLFW's default, made explicit). ImGui
+    // then sees FramebufferScale 2,2 and rasterizes fonts at 2x; the window stays
+    // 900x800 points. Needs NSHighResolutionCapable in the bundle's Info.plist too.
+    glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, GLFW_TRUE);
 #endif
     // Height accounts for the custom title bar + content margins (the OS frame
     // used to sit outside the client area; ours lives inside it).
