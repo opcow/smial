@@ -321,7 +321,7 @@ static bool KcBuilder(uint16_t& kc) {
         case 1:  result = (uint16_t)(QK_MOD_TAP   | (mods << 8) | (base & 0xFF)); break;
         case 2:  result = (uint16_t)(QK_LAYER_TAP | ((layer & 0xF) << 8) | (base & 0xFF)); break;
         case 3:  result = (uint16_t)(QK_OSM       | (mods & 0x1F)); break;
-        case 4:  result = (uint16_t)(QK_MODS      | (mods << 8) | (base & 0xFF)); break;
+        case 4:  result = (uint16_t)((mods << 8) | (base & 0xFF)); break;  // QK_MODS is range start, not a base (=LCtl)
         default: result = base; break;
     }
 
@@ -1284,9 +1284,9 @@ static void setupStyle() {
     colors[ImGuiCol_ResizeGripActive]     = ImVec4(0.42f, 0.70f, 1.00f, 0.95f);
     colors[ImGuiCol_Tab]                  = ImVec4(0.12f, 0.16f, 0.22f, 1.00f);
     colors[ImGuiCol_TabHovered]           = ImVec4(0.20f, 0.29f, 0.40f, 1.00f);
-    colors[ImGuiCol_TabActive]            = ImVec4(0.17f, 0.24f, 0.33f, 1.00f);
-    colors[ImGuiCol_TabUnfocused]         = ImVec4(0.09f, 0.12f, 0.17f, 1.00f);
-    colors[ImGuiCol_TabUnfocusedActive]   = ImVec4(0.13f, 0.18f, 0.25f, 1.00f);
+    colors[ImGuiCol_TabSelected]          = ImVec4(0.17f, 0.24f, 0.33f, 1.00f);
+    colors[ImGuiCol_TabDimmed]            = ImVec4(0.09f, 0.12f, 0.17f, 1.00f);
+    colors[ImGuiCol_TabDimmedSelected]    = ImVec4(0.13f, 0.18f, 0.25f, 1.00f);
     colors[ImGuiCol_PlotLines]            = ImVec4(0.70f, 0.74f, 0.82f, 1.00f);
     colors[ImGuiCol_PlotLinesHovered]     = ImVec4(0.98f, 0.65f, 0.24f, 1.00f);
     colors[ImGuiCol_PlotHistogram]        = ImVec4(0.36f, 0.72f, 0.94f, 1.00f);

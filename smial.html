@@ -1222,7 +1222,7 @@ function kcParse(t){
   if(t.startsWith("OSM(")&&t.endsWith(")")) return QK_OSM|(mods5FromStr(t.slice(4,-1))&0x1F);
   if(t.startsWith("OSL(")&&t.endsWith(")")) return 0x5280|(parseInt(t.slice(4,-1))&0x1F);
   if(t.startsWith("MOD(")&&t.endsWith(")")){ const [m,b]=t.slice(4,-1).split(",");
-    return QK_MODS|(mods5FromStr(m)<<8)|(kcParse(b)&0xFF); }
+    return (mods5FromStr(m)<<8)|(kcParse(b)&0xFF); } // no base: QK_MODS is the range start (=LCtl bit)
   if(t.startsWith("TD(")&&t.endsWith(")")) return 0x5700|parseInt(t.slice(3,-1));
   if(/^TD\d+$/.test(t)) return 0x5700|parseInt(t.slice(2));
   if(t.startsWith("MACRO(")&&t.endsWith(")")) return QK_MACRO|(parseInt(t.slice(6,-1))&0xFF);

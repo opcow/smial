@@ -221,7 +221,9 @@ def kc(token):
         return QK_OSL | (int(t[4:-1]) & 0x1F)
     if t.startswith("MOD(") and t.endswith(")"):
         mods, base = t[4:-1].split(",", 1)
-        return QK_MODS | (mods5_from_str(mods) << 8) | (kc(base) & 0xFF)
+        # Modded keycodes have no base offset: the mods sit in bits 8-12 and
+        # QK_MODS (0x0100) is only the range start; OR-ing it in would add LCtl.
+        return (mods5_from_str(mods) << 8) | (kc(base) & 0xFF)
     if t.startswith("TD(") and t.endswith(")"):
         return QK_TAP_DANCE | int(t[3:-1])
     if t.startswith("TD") and t[2:].isdigit():

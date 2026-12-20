@@ -10,7 +10,7 @@ uint16_t    kcParse(const std::string& s);  // throws std::runtime_error on unkn
 const std::vector<std::pair<std::string, uint16_t>>& allKeycodes();
 
 // QMK keycode-range bases for the mod-tap / layer-tap / one-shot / modded builder.
-static constexpr uint16_t QK_MODS      = 0x0100;  // ..0x1FFF  C()/S()/A()/G()
+static constexpr uint16_t QK_MODS      = 0x0100;  // ..0x1FFF  C()/S()/A()/G(); range start only, never OR it in (it is the LCtl bit)
 static constexpr uint16_t QK_MOD_TAP   = 0x2000;  // ..0x3FFF  MT()
 static constexpr uint16_t QK_LAYER_TAP = 0x4000;  // ..0x4FFF  LT()
 static constexpr uint16_t QK_OSM       = 0x52A0;  // ..0x52BF  OSM()

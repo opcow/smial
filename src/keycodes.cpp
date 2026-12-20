@@ -221,7 +221,8 @@ static bool parseFunc(const std::string& s, uint16_t& out) {
     }
     if ((a = inner("MOD")) != "\x01") {
         size_t c = a.find(',');
-        out = (uint16_t)(QK_MODS | (mods5FromStr(a.substr(0, c)) << 8) | (kcParse(a.substr(c + 1)) & 0xFF));
+        // No base offset: QK_MODS (0x0100) is only the range start and equals the LCtl bit.
+        out = (uint16_t)((mods5FromStr(a.substr(0, c)) << 8) | (kcParse(a.substr(c + 1)) & 0xFF));
         return true;
     }
     if ((a = inner("OSL")) != "\x01") { out = (uint16_t)(0x5280 | (std::stoi(a) & 0x1F)); return true; }
