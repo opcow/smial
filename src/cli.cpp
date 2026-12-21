@@ -23,6 +23,7 @@ static void usage() {
     puts(
         "Usage: smial <command> [args]\n"
         "\n"
+        "  version              show the Smial version\n"
         "  tt [ms]              get or set tapping term\n"
         "  features             show feature flags and timing params\n"
         "  oneshot [ms]         get or set one-shot timeout (0 = never)\n"
@@ -46,6 +47,11 @@ int cli_main(int argc, char* argv[]) {
 
     if (!strcmp(cmd,"help") || !strcmp(cmd,"--help") || !strcmp(cmd,"-h")) {
         usage(); return 0;
+    }
+
+    if (!strcmp(cmd,"version") || !strcmp(cmd,"--version") || !strcmp(cmd,"-v")) {
+        printf("smial %s\n", SMIAL_VERSION);
+        return 0;
     }
 
     if (!strcmp(cmd, "tt")) {

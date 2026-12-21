@@ -104,6 +104,7 @@ the other front-ends.
 Pass a **command** to use the same binary as a CLI instead of opening the window:
 
 ```powershell
+smial --version         # which Smial version this is
 smial features          # feature flags + timing params
 smial tt 220            # set tapping term (ms)
 smial td 64             # show tap-dance slots (default 8, max 64)

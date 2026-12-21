@@ -1657,6 +1657,14 @@ int gui_main() {
         popPrimaryButtonStyle();
         ImGui::SameLine();
         ImGui::TextDisabled("%s", g_statusMsg);
+        // Version, right-aligned on the same row
+        {
+            const char* ver = "v" SMIAL_VERSION;
+            float x = ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(ver).x;
+            ImGui::SameLine();
+            if (ImGui::GetCursorPosX() < x) ImGui::SetCursorPosX(x);
+            ImGui::TextDisabled("%s", ver);
+        }
         ImGui::Separator();
 
         if (g_connected) {

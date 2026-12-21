@@ -99,6 +99,28 @@ add_executable(smial
 
 target_include_directories(smial PRIVATE src)
 
+# Version, shown in the GUI and by `smial --version`. -DSMIAL_VERSION=x.y.z wins (CI
+# passes the tag on release builds); otherwise git describe, so a build from between
+# releases says so (e.g. 0.7.0-2-g1ec3e31). Set when CMake configures, not on every build.
+if(NOT SMIAL_VERSION)
+  execute_process(
+    COMMAND git describe --tags --dirty
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    OUTPUT_VARIABLE SMIAL_GIT_DESCRIBE OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET)
+  string(REGEX REPLACE "^v" "" SMIAL_VERSION "${SMIAL_GIT_DESCRIBE}")
+endif()
+if(NOT SMIAL_VERSION)
+  set(SMIAL_VERSION "0.0.0")
+endif()
+# Numeric part only (0.7.0), for places that require it such as the macOS Info.plist.
+string(REGEX MATCH "^[0-9]+(\\.[0-9]+)*" SMIAL_VERSION_NUMBER "${SMIAL_VERSION}")
+if(NOT SMIAL_VERSION_NUMBER)
+  set(SMIAL_VERSION_NUMBER "0.0.0")
+endif()
+message(STATUS "Smial version: ${SMIAL_VERSION}")
+target_compile_definitions(smial PRIVATE SMIAL_VERSION="${SMIAL_VERSION}")
+
 # hidapi exports platform-specific targets; pick the right one
 if(WIN32)
   set(HIDAPI_TARGET hidapi::winapi)
@@ -150,18 +172,6 @@ elseif(APPLE)
 
   # Build as Smial.app so it launches from Finder/Dock. The binary inside is still
   # the CLI too: Smial.app/Contents/MacOS/Smial <command>.
-  # Version: -DSMIAL_VERSION=x.y.z wins (CI passes the tag); else the latest git tag.
-  if(NOT SMIAL_VERSION)
-    execute_process(
-      COMMAND git describe --tags --abbrev=0
-      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-      OUTPUT_VARIABLE SMIAL_GIT_TAG OUTPUT_STRIP_TRAILING_WHITESPACE
-      ERROR_QUIET)
-    string(REGEX REPLACE "^v" "" SMIAL_VERSION "${SMIAL_GIT_TAG}")
-  endif()
-  if(NOT SMIAL_VERSION)
-    set(SMIAL_VERSION "0.0.0")
-  endif()
   set_target_properties(smial PROPERTIES
     MACOSX_BUNDLE                         TRUE
     OUTPUT_NAME                           Smial
@@ -169,8 +179,8 @@ elseif(APPLE)
     MACOSX_BUNDLE_BUNDLE_NAME             Smial
     MACOSX_BUNDLE_ICON_FILE               smial.icns
     MACOSX_BUNDLE_GUI_IDENTIFIER          com.github.opcow.smial
-    MACOSX_BUNDLE_SHORT_VERSION_STRING    ${SMIAL_VERSION}
-    MACOSX_BUNDLE_BUNDLE_VERSION          ${SMIAL_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING    ${SMIAL_VERSION_NUMBER}
+    MACOSX_BUNDLE_BUNDLE_VERSION          ${SMIAL_VERSION_NUMBER}
     MACOSX_BUNDLE_COPYRIGHT               "See LICENSE"
   )
   # Ad-hoc sign the whole bundle. The linker only signs the executable, which leaves
