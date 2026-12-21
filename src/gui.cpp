@@ -8,6 +8,7 @@
 #include "hid.h"
 #include "keycodes.h"
 #include "layout.h"
+#include "macos.h"
 #include "preset.h"
 #include "protocol.h"
 #include "imgui.h"
@@ -33,14 +34,21 @@ static constexpr float KEY_GAP = 3.0f;
 
 // Highlight for a "selected" button (active layer, current keycode) — a bright
 // blue that stands out against the neutral buttons.
-static const ImVec4 SELECTED_BTN = ImVec4(0.46f, 0.74f, 1.00f, 1.00f);
+// (Not const: on macOS setupStyle() replaces these with system colors.)
+static ImVec4 SELECTED_BTN  = ImVec4(0.46f, 0.74f, 1.00f, 1.00f);
+static ImVec4 SELECTED_TEXT = ImVec4(0.05f, 0.05f, 0.10f, 1.00f);
+static ImU32  KEYCAP         = IM_COL32(58, 61, 70, 255);
+static ImU32  KEYCAP_HOVERED = IM_COL32(74, 78, 89, 255);
 
 // Blue accent for command/action buttons (Connect, Save, Reset, layer, …).
 // Keycode-field and picker-grid buttons keep the neutral theme colors.
+static ImVec4 PRIMARY_BTN         = ImVec4(0.20f, 0.55f, 0.90f, 1.0f);
+static ImVec4 PRIMARY_BTN_HOVERED = ImVec4(0.30f, 0.66f, 1.00f, 1.0f);
+static ImVec4 PRIMARY_BTN_ACTIVE  = ImVec4(0.14f, 0.44f, 0.78f, 1.0f);
 static void pushPrimaryButtonStyle() {
-    ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4(0.20f, 0.55f, 0.90f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.30f, 0.66f, 1.00f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4(0.14f, 0.44f, 0.78f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_Button,        PRIMARY_BTN);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, PRIMARY_BTN_HOVERED);
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive,  PRIMARY_BTN_ACTIVE);
 }
 static void popPrimaryButtonStyle() { ImGui::PopStyleColor(3); }
 
@@ -199,7 +207,7 @@ static bool KcPickerBody(uint16_t& kc) {
                 for (size_t i = 0; i < vis.size(); i++) {
                     bool sel = vis[i]->second == kc;
                     if (sel) { ImGui::PushStyleColor(ImGuiCol_Button, SELECTED_BTN);
-                               ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.05f,0.05f,0.10f,1.0f)); }
+                               ImGui::PushStyleColor(ImGuiCol_Text, SELECTED_TEXT); }
                     ImGui::PushID((int)i);
                     if (ImGui::Button(vis[i]->first.c_str())) {
                         kc = vis[i]->second; changed = true;
@@ -347,7 +355,7 @@ static void drawKeyboard() {
         bool on = (g_layer == i);
         pushPrimaryButtonStyle();
         if (on) { ImGui::PushStyleColor(ImGuiCol_Button, SELECTED_BTN);
-                   ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.05f,0.05f,0.10f,1.0f)); }
+                   ImGui::PushStyleColor(ImGuiCol_Text, SELECTED_TEXT); }
         if (ImGui::SmallButton(LAYER_NAMES[i])) {
             g_layer = i;
             try { loadKeymap(); } catch (...) {}
@@ -404,8 +412,8 @@ static void drawKeyboard() {
                        io.MousePos.y >= p0.y && io.MousePos.y < p1.y;
 
             ImU32 fill = hl  ? IM_COL32(210,170,0,255)
-                       : hov ? IM_COL32(74,78,89,255)
-                              : IM_COL32(58,61,70,255);
+                       : hov ? KEYCAP_HOVERED
+                              : KEYCAP;
             dl->AddRectFilled(p0, p1, fill, 4.0f);
             dl->AddRect(p0, p1, IM_COL32(28,30,36,255), 4.0f);
             if (hov)
@@ -828,7 +836,7 @@ static void drawScopePopup() {
             if (m) ImGui::SameLine();
             bool on = s.scope == m;
             if (on) { ImGui::PushStyleColor(ImGuiCol_Button, SELECTED_BTN);
-                       ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.05f,0.05f,0.10f,1.0f)); }
+                       ImGui::PushStyleColor(ImGuiCol_Text, SELECTED_TEXT); }
             if (ImGui::Button(modes[m]) && s.scope != (uint8_t)m) {
                 s.scope = (uint8_t)m; s.count = 0; pushInd(g_scopeOpen);
             }
@@ -863,8 +871,8 @@ static void drawScopePopup() {
                 bool hov = winHovered && io.MousePos.x >= p0.x && io.MousePos.x < p1.x &&
                            io.MousePos.y >= p0.y && io.MousePos.y < p1.y;
                 ImU32 fill = sel ? IM_COL32(s.r, s.g, s.b, 255)
-                           : hov ? IM_COL32(74, 78, 89, 255)
-                                 : IM_COL32(58, 61, 70, 255);
+                           : hov ? KEYCAP_HOVERED
+                                 : KEYCAP;
                 dl->AddRectFilled(p0, p1, fill, 4.0f);
                 dl->AddRect(p0, p1, IM_COL32(28, 30, 36, 255), 4.0f);
                 if (hov) dl->AddRect(p0, p1, IM_COL32(51, 102, 204, 255), 4.0f, 0, 2.0f);
@@ -1230,6 +1238,78 @@ static void drawPresets() {
 }
 
 // ── styling ───────────────────────────────────────────────────────────────────
+#ifdef __APPLE__
+// Overrides on top of the shared theme: neutral dark-mode greys, plain push buttons,
+// and the user's accent color for selection only, as in native apps.
+static void applyMacStyle() {
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.FrameRounding   = 6.0f;
+    style.TabRounding     = 6.0f;
+    style.ChildRounding   = 8.0f;
+    style.WindowBorderSize        = 0.0f;  // the OS window has its own edge
+    style.PopupBorderSize         = 1.0f;
+    style.SeparatorTextBorderSize = 1.0f;
+    style.FramePadding    = ImVec2(10.0f, 5.0f);
+
+    float a[3] = {0.04f, 0.52f, 1.00f};
+    macAccentColor(a);
+    auto accent = [&](float alpha) { return ImVec4(a[0], a[1], a[2], alpha); };
+    auto grey   = [](float v, float alpha = 1.0f) { return ImVec4(v, v, v, alpha); };
+
+    SELECTED_BTN = accent(1.0f);
+    // White on the accent, except on light ones (yellow, green, orange).
+    float lum = 0.2126f * a[0] + 0.7152f * a[1] + 0.0722f * a[2];
+    SELECTED_TEXT = lum > 0.6f ? grey(0.05f) : grey(1.0f);
+    KEYCAP              = IM_COL32(62, 62, 64, 255);
+    KEYCAP_HOVERED      = IM_COL32(80, 80, 82, 255);
+    PRIMARY_BTN         = grey(0.29f);
+    PRIMARY_BTN_HOVERED = grey(0.34f);
+    PRIMARY_BTN_ACTIVE  = grey(0.42f);
+
+    ImVec4* c = style.Colors;
+    c[ImGuiCol_Text]                 = grey(0.92f);
+    c[ImGuiCol_TextDisabled]         = grey(0.60f);
+    c[ImGuiCol_WindowBg]             = grey(0.118f);
+    c[ImGuiCol_ChildBg]              = grey(0.118f);
+    c[ImGuiCol_PopupBg]              = grey(0.157f);
+    c[ImGuiCol_Border]               = grey(0.30f);
+    c[ImGuiCol_FrameBg]              = grey(0.20f);
+    c[ImGuiCol_FrameBgHovered]       = grey(0.24f);
+    c[ImGuiCol_FrameBgActive]        = grey(0.28f);
+    c[ImGuiCol_TitleBg]              = grey(0.14f);
+    c[ImGuiCol_TitleBgActive]        = grey(0.17f);
+    c[ImGuiCol_MenuBarBg]            = grey(0.14f);
+    c[ImGuiCol_ScrollbarBg]          = grey(0.0f, 0.0f);
+    c[ImGuiCol_ScrollbarGrab]        = grey(0.40f);
+    c[ImGuiCol_ScrollbarGrabHovered] = grey(0.50f);
+    c[ImGuiCol_ScrollbarGrabActive]  = grey(0.58f);
+    c[ImGuiCol_CheckMark]            = accent(1.0f);
+    c[ImGuiCol_SliderGrab]           = accent(1.0f);
+    c[ImGuiCol_SliderGrabActive]     = accent(0.8f);
+    c[ImGuiCol_Button]               = grey(0.25f);
+    c[ImGuiCol_ButtonHovered]        = grey(0.31f);
+    c[ImGuiCol_ButtonActive]         = grey(0.38f);
+    c[ImGuiCol_Header]               = accent(0.45f);
+    c[ImGuiCol_HeaderHovered]        = accent(0.65f);
+    c[ImGuiCol_HeaderActive]         = accent(0.85f);
+    c[ImGuiCol_Separator]            = grey(0.24f);
+    c[ImGuiCol_SeparatorHovered]     = accent(0.7f);
+    c[ImGuiCol_SeparatorActive]      = accent(1.0f);
+    c[ImGuiCol_ResizeGrip]           = grey(0.40f, 0.5f);
+    c[ImGuiCol_ResizeGripHovered]    = accent(0.7f);
+    c[ImGuiCol_ResizeGripActive]     = accent(1.0f);
+    c[ImGuiCol_Tab]                  = grey(0.17f);
+    c[ImGuiCol_TabHovered]           = grey(0.31f);
+    c[ImGuiCol_TabSelected]          = grey(0.36f);
+    c[ImGuiCol_TabSelectedOverline]  = grey(0.0f, 0.0f);
+    c[ImGuiCol_TabDimmed]            = grey(0.15f);
+    c[ImGuiCol_TabDimmedSelected]    = grey(0.28f);
+    c[ImGuiCol_TextSelectedBg]       = accent(0.45f);
+    c[ImGuiCol_NavCursor]            = accent(1.0f);
+    c[ImGuiCol_ModalWindowDimBg]     = grey(0.0f, 0.45f);
+}
+#endif
+
 static void setupStyle() {
     ImGui::StyleColorsDark();
     ImGuiStyle& style = ImGui::GetStyle();
@@ -1294,6 +1374,10 @@ static void setupStyle() {
     colors[ImGuiCol_TextSelectedBg]       = ImVec4(0.29f, 0.50f, 0.79f, 0.45f);
     colors[ImGuiCol_ModalWindowDimBg]     = ImVec4(0.04f, 0.05f, 0.08f, 0.74f);
 
+#ifdef __APPLE__
+    applyMacStyle();
+#endif
+
     // When popups float as their own OS windows, transparent/rounded backgrounds
     // would show the desktop behind them — make detached windows opaque & square.
     if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
@@ -1338,6 +1422,7 @@ static void centerWindowOnCursorMonitor(GLFWwindow* win) {
     glfwSetWindowPos(win, wx + (ww - winW) / 2, wy + (wh - winH) / 2);
 }
 
+#ifndef __APPLE__
 // Custom (non-OS) title bar drawn at the top of the root window. Returns its
 // height. Handles drag-to-move plus minimize/close; the window is fixed-size so
 // there is no maximize/resize. Glyphs are drawn by hand (the bundled font has no
@@ -1407,6 +1492,7 @@ static float drawTitleBar(GLFWwindow* win) {
     ImGui::SetCursorScreenPos(ImVec2(p0.x, p1.y));
     return barH;
 }
+#endif  // !__APPLE__
 
 // ── main entry ────────────────────────────────────────────────────────────────
 int gui_main() {
@@ -1415,18 +1501,25 @@ int gui_main() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);    // show after positioning to avoid a jump
+#ifndef __APPLE__
     glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);  // no OS title bar — we draw our own
+#endif  // macOS keeps the native one (traffic lights, shadow, rounded corners)
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);  // fixed-size window
 #ifdef __APPLE__
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
     // Full-resolution framebuffer on Retina (GLFW's default, made explicit). ImGui
-    // then sees FramebufferScale 2,2 and rasterizes fonts at 2x; the window stays
-    // 900x800 points. Needs NSHighResolutionCapable in the bundle's Info.plist too.
+    // then sees FramebufferScale 2,2 and rasterizes fonts at 2x; the window size
+    // stays in points. Needs NSHighResolutionCapable in the bundle's Info.plist too.
     glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, GLFW_TRUE);
 #endif
     // Height accounts for the custom title bar + content margins (the OS frame
     // used to sit outside the client area; ours lives inside it).
-    GLFWwindow* win = glfwCreateWindow(900, 800, "Smial", nullptr, nullptr);
+#ifdef __APPLE__
+    const int winH = 764;  // native title bar sits outside the client area
+#else
+    const int winH = 800;
+#endif
+    GLFWwindow* win = glfwCreateWindow(900, winH, "Smial", nullptr, nullptr);
     if (!win) { glfwTerminate(); return 1; }
 #ifdef _WIN32
     // Round the borderless window's corners (Windows 11; harmless no-op on Win10).
@@ -1449,12 +1542,25 @@ int gui_main() {
     io.IniFilename = nullptr;
     io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;  // picker can float as its own OS window
     setupStyle();
-    ImFontConfig fontCfg;
-    fontCfg.FontDataOwnedByAtlas = false;
-    io.Fonts->AddFontFromMemoryTTF(
-        const_cast<uint8_t*>(kInterRegular_data),
-        static_cast<int>(kInterRegular_size),
-        16.0f, &fontCfg);
+    ImFont* font = nullptr;
+#ifdef __APPLE__
+    {
+        const ImVec4& bg = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
+        macStyleWindow(win, bg.x, bg.y, bg.z);
+        // San Francisco, the system UI font. NoLoadError: fall back to Inter below.
+        ImFontConfig sfCfg;
+        sfCfg.Flags |= ImFontFlags_NoLoadError;
+        font = io.Fonts->AddFontFromFileTTF("/System/Library/Fonts/SFNS.ttf", 16.0f, &sfCfg);
+    }
+#endif
+    if (!font) {
+        ImFontConfig fontCfg;
+        fontCfg.FontDataOwnedByAtlas = false;
+        io.Fonts->AddFontFromMemoryTTF(
+            const_cast<uint8_t*>(kInterRegular_data),
+            static_cast<int>(kInterRegular_size),
+            16.0f, &fontCfg);
+    }
     ImGui_ImplGlfw_InitForOpenGL(win, true);
     ImGui_ImplOpenGL3_Init("#version 330");
 
@@ -1488,6 +1594,12 @@ int gui_main() {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
+#ifdef __APPLE__
+        // Cmd+W closes the window (GLFW's menu only provides Cmd+Q/H/M). ImGui swaps
+        // Cmd and Ctrl on macOS, so ImGuiMod_Ctrl is the Command key here.
+        if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_W))
+            glfwSetWindowShouldClose(win, GLFW_TRUE);
+#endif
 
         // Pin the root window to the main viewport. With multi-viewport enabled,
         // window positions are global desktop coordinates, so {0,0} would land at
@@ -1505,9 +1617,11 @@ int gui_main() {
             ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         ImGui::PopStyleVar(2);
 
-        // Custom title bar (replaces the OS one), then a padded content region
-        // inset from the window edges on all sides.
+        // Custom title bar (replaces the OS one, except on macOS), then a padded
+        // content region inset from the window edges on all sides.
+#ifndef __APPLE__
         drawTitleBar(win);
+#endif
         // AlwaysUseWindowPadding: borderless child windows ignore WindowPadding
         // otherwise, leaving content flush against the edges.
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 16.0f));
@@ -1641,7 +1755,8 @@ int gui_main() {
         int w, h;
         glfwGetFramebufferSize(win, &w, &h);
         glViewport(0, 0, w, h);
-        glClearColor(0.08f, 0.10f, 0.13f, 1.0f);
+        const ImVec4& clear = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
+        glClearColor(clear.x, clear.y, clear.z, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 

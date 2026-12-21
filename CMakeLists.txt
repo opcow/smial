@@ -2,6 +2,9 @@
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 cmake_minimum_required(VERSION 3.20)
 project(smial CXX)
+if(APPLE)
+  enable_language(OBJCXX)  # src/macos.mm
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -113,6 +116,13 @@ target_link_libraries(smial PRIVATE
   nfd
   OpenGL::GL
 )
+
+if(APPLE)
+  # Native title bar, accent color
+  target_sources(smial PRIVATE src/macos.mm)
+  set_source_files_properties(src/macos.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  target_link_libraries(smial PRIVATE "-framework Cocoa")
+endif()
 
 if(WIN32)
   # setupapi needed by hidapi on Windows; dwmapi for rounded-corner window attribute
