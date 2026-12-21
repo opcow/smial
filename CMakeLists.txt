@@ -122,9 +122,15 @@ if(APPLE)
   target_sources(smial PRIVATE src/macos.mm)
   set_source_files_properties(src/macos.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
   target_link_libraries(smial PRIVATE "-framework Cocoa")
+  # App icon (drawn by icon/make_icon.swift), copied into Contents/Resources
+  target_sources(smial PRIVATE icon/smial.icns)
+  set_source_files_properties(icon/smial.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 endif()
 
 if(WIN32)
+  # exe/window icon
+  enable_language(RC)
+  target_sources(smial PRIVATE icon/smial.rc)
   # setupapi needed by hidapi on Windows; dwmapi for rounded-corner window attribute
   target_link_libraries(smial PRIVATE setupapi dwmapi)
   # Windows subsystem (no console ever created); CLI re-attaches via AttachConsole
@@ -164,6 +170,7 @@ elseif(APPLE)
     OUTPUT_NAME                           Smial
     MACOSX_BUNDLE_INFO_PLIST              ${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in
     MACOSX_BUNDLE_BUNDLE_NAME             Smial
+    MACOSX_BUNDLE_ICON_FILE               smial.icns
     MACOSX_BUNDLE_GUI_IDENTIFIER          com.github.opcow.smial
     MACOSX_BUNDLE_SHORT_VERSION_STRING    ${SMIAL_VERSION}
     MACOSX_BUNDLE_BUNDLE_VERSION          ${SMIAL_VERSION}
