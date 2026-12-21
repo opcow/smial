@@ -122,9 +122,6 @@ if(APPLE)
   target_sources(smial PRIVATE src/macos.mm)
   set_source_files_properties(src/macos.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
   target_link_libraries(smial PRIVATE "-framework Cocoa")
-  # App icon (drawn by icon/make_icon.swift), copied into Contents/Resources
-  target_sources(smial PRIVATE icon/smial.icns)
-  set_source_files_properties(icon/smial.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 endif()
 
 if(WIN32)
@@ -180,7 +177,15 @@ elseif(APPLE)
   # Info.plist unsealed; a downloaded (quarantined) bundle like that is reported by
   # Gatekeeper as "damaged". A bundle-wide ad-hoc signature turns that into the usual
   # "unverified developer" prompt (right-click > Open). Not a Developer ID signature.
+  # The icon (drawn by icon/make_icon.swift) is copied here, not through
+  # MACOSX_PACKAGE_LOCATION, because that copy can run after signing and break the seal.
+  set_property(TARGET smial APPEND PROPERTY
+    LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/icon/smial.icns)
   add_custom_command(TARGET smial POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_BUNDLE_CONTENT_DIR:smial>/Resources
+    COMMAND ${CMAKE_COMMAND} -E copy
+      ${CMAKE_CURRENT_SOURCE_DIR}/icon/smial.icns
+      $<TARGET_BUNDLE_CONTENT_DIR:smial>/Resources/smial.icns
     COMMAND codesign --force --deep --sign - $<TARGET_BUNDLE_DIR:smial>
     COMMENT "Ad-hoc signing Smial.app"
   )
