@@ -956,8 +956,9 @@ async function buildFeatures(){
 // Order must match the firmware indicator enum (IND_*). "Windows mode" is
 // persistent — when enabled it tints the whole board the entire time you're in
 // Windows mode, replacing the normal RGB effect.
-const IND_NAMES=["Caps Lock","Caps Word","Num Lock","Scroll Lock","One-shot mod",
-                 "Mac FN layer","Win FN layer","Mac mode","Windows mode"];
+// Order matches the firmware IND_* enum (keymap.c / rtcfg_common.c).
+const IND_NAMES=["Caps Lock","Caps Word","Win FN layer","Num Lock","Scroll Lock",
+                 "Mac FN layer","Windows mode","Mac mode","One-shot mod"];
 const SCOPE_NAMES=["board","keys","rows","cols"];
 const SCOPE_IDX={board:0,keys:1,rows:2,cols:3};
 

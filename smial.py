@@ -102,7 +102,7 @@ PARAM_QUICKTAP, PARAM_ASTIMEOUT, PARAM_CWTIMEOUT, PARAM_DEBOUNCE, PARAM_DEBOUNCE
 # debounce method index -> canonical name (must match keymap.c dispatcher order)
 DEBOUNCE_METHODS = ["none", "sym_defer_g", "sym_eager_pk", "asym_eager_defer_pk"]
 # indicator indices (must match keymap.c IND_* )
-IND_NAMES = ["capslock","capsword","numlock","scrolllock","oneshotmod","macfn","winfn","macmode","windowsmode"]
+IND_NAMES = ["capslock","capsword","winfn","numlock","scrolllock","macfn","windowsmode","macmode","oneshotmod"]
 # Standard VIA dynamic-keymap commands (handled by via.c, big-endian keycode)
 VIA_GET_KEYCODE, VIA_SET_KEYCODE, VIA_KEYMAP_RESET = 0x04, 0x05, 0x06
 QK_TAP_DANCE = 0x5700

@@ -55,9 +55,9 @@ static void popPrimaryButtonStyle() { ImGui::PopStyleColor(3); }
 static const char* LAYER_NAMES[] = {"0 MAC_BASE","1 MAC_FN","2 WIN_BASE","3 WIN_FN"};
 // Slots are named TD0..TDn so a slot's name is its index (matches the firmware).
 // Order matches the firmware IND_* enum (keymap.c / rtcfg_common.c).
-static const char* IND_NAMES[]   = {"Caps Lock","Caps Word","Num Lock","Scroll Lock",
-                                    "One-shot mod","Mac FN layer","Win FN layer","Mac mode",
-                                    "Windows mode"};
+static const char* IND_NAMES[]   = {"Caps Lock","Caps Word","Win FN layer","Num Lock",
+                                    "Scroll Lock","Mac FN layer","Windows mode","Mac mode",
+                                    "One-shot mod"};
 static const char* FLAG_NAMES[]  = {"Caps Word","Permissive hold","Hold on other key press","Retro tapping","Auto Shift"};
 static const char* DB_METHOD_LABELS[] = {"None","Symmetric Defer","Symmetric Eager","Asymmetric Eager/Defer"};
 

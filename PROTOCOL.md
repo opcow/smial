@@ -46,12 +46,12 @@ All multi-byte scalars are **little-endian**.
 4 auto_shift, 5 caps_word_double_shift (double-tap LShift → Caps Word), 6 caps_word_both_shifts
 (hold both shifts → Caps Word). Bits 5/6 only act while caps_word (bit 0) is enabled.
 
-**Indicators (idx):** 0 Caps Lock, 1 Caps Word, 2 Num Lock, 3 Scroll Lock, 4 one-shot mod
-armed, 5 Mac FN layer, 6 Win FN layer, 7 Mac mode (default layer = Mac base), 8 Windows mode
-(default layer = Win base). Each enabled, active indicator paints its scope; where two scopes
-share a key they are layered by **scope specificity** — smaller wins, key > row > column >
-board, so a more-specific indicator draws on top of a larger one. Within the same scope tier a
-fixed type order breaks the tie (Caps Lock highest, the OS-mode baselines lowest). "Windows
+**Indicators (idx):** 0 Caps Lock, 1 Caps Word, 2 Win FN layer, 3 Num Lock, 4 Scroll Lock,
+5 Mac FN layer, 6 Windows mode (default layer = Win base), 7 Mac mode (default layer = Mac
+base), 8 one-shot mod armed. (Matches the firmware `IND_*` enum; the odd order is historical.)
+Each enabled, active indicator paints its scope; where two scopes share a key they are layered
+by a **fixed type order**, regardless of scope — highest first: Caps Lock, Caps Word, Num Lock,
+Scroll Lock, one-shot mod, Win FN, Mac FN, Windows mode, Mac mode. "Windows
 mode" and "Mac mode" are persistent — they tint their scope the entire time they're active. The FN/OS layer indices are board-overridable
 (`RTCFG_FN_INDICATOR_LAYER` / `RTCFG_MAC_FN_INDICATOR_LAYER` / `RTCFG_OS_MODE_LAYER` /
 `RTCFG_OS_MAC_LAYER` in firmware `config.h`).
