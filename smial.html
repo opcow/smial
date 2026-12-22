@@ -239,6 +239,8 @@ Object.assign(KC,{CW_TOGG:0x7C73,QK_LOCK:0x7C59,AS_DOWN:0x7C10,AS_UP:0x7C11,AS_R
   AS_ON:0x7C13,AS_OFF:0x7C14,AS_TOGG:0x7C15,QK_BOOT:0x7C00});
 // Modifiers
 Object.assign(KC,{LCTL:0xE0,LSFT:0xE1,LALT:0xE2,LGUI:0xE3,RCTL:0xE4,RSFT:0xE5,RALT:0xE6,RGUI:0xE7});
+// Multi-mod keys: QMK KC_HYPR = HYPR(KC_NO) (LCtl+LSft+LAlt+LGui), KC_MEH = MEH(KC_NO) (LCtl+LSft+LAlt)
+Object.assign(KC,{HYPR:0x0F00,MEH:0x0700});
 // Media / consumer / system (knob press defaults to MUTE = 0xA8)
 Object.assign(KC,{PWR:0xA5,SLEP:0xA6,WAKE:0xA7,MUTE:0xA8,VOLU:0xA9,VOLD:0xAA,
   MNXT:0xAB,MPRV:0xAC,MSTP:0xAD,MPLY:0xAE,MSEL:0xAF,EJCT:0xB0,MAIL:0xB1,CALC:0xB2,MYCM:0xB3,
@@ -331,6 +333,7 @@ const KC_DESC={
   0x00E0:"Left Control", 0x00E1:"Left Shift",    0x00E2:"Left Alt",
   0x00E3:"Left GUI (Win/Cmd)", 0x00E4:"Right Control", 0x00E5:"Right Shift",
   0x00E6:"Right Alt / AltGr",  0x00E7:"Right GUI (Win/Cmd)",
+  0x0F00:"Hyper (Ctrl+Shift+Alt+GUI)", 0x0700:"Meh (Ctrl+Shift+Alt)",
   // Media / consumer
   0x00A5:"Power",   0x00A6:"Sleep",   0x00A7:"Wake",
   0x00A8:"Mute",    0x00A9:"Volume Up", 0x00AA:"Volume Down",
@@ -407,6 +410,7 @@ function categoryOf(c){
   if(c===0x32) return "Special";              // NUHS (groups w/ Intl)
   if(c>=0x04&&c<=0x1D) return "Alpha";
   if(c>=0xE0&&c<=0xE7) return "Mods";
+  if(c===0x0F00||c===0x0700) return "Mods";   // HYPR, MEH
   if((c>=0x3A&&c<=0x45)||(c>=0x68&&c<=0x73)) return "Fn";
   if((c>=0x1E&&c<=0x27)||(c>=0x2D&&c<=0x38)||(c>=0x0200&&c<=0x02FF)) return "Symbols";
   if(c<=0x53) return "Nav";
@@ -420,7 +424,7 @@ const KCATS=(()=>{
   const order=["Alpha","Fn","Symbols","Nav","Mods","Media","Mouse","Layers","Lighting","Special","Custom"];
   const buckets={}; order.forEach(o=>buckets[o]=[]);
   for(const e of ENTRIES) buckets[categoryOf(e[1])].push(e);
-  const MOD_ORD=["LCTL","LSFT","LALT","LGUI","RCTL","RSFT","RALT","RGUI"];
+  const MOD_ORD=["LCTL","LSFT","LALT","LGUI","RCTL","RSFT","RALT","RGUI","HYPR","MEH"];
   return order.map(o=>{
     const es=buckets[o]||[];
     if(o==="Mods") es.sort((a,b)=>MOD_ORD.indexOf(a[0])-MOD_ORD.indexOf(b[0]));

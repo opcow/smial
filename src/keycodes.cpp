@@ -46,6 +46,10 @@ static void buildTables() {
     // Modifiers
     KC["LCTL"]=0xE0; KC["LSFT"]=0xE1; KC["LALT"]=0xE2; KC["LGUI"]=0xE3;
     KC["RCTL"]=0xE4; KC["RSFT"]=0xE5; KC["RALT"]=0xE6; KC["RGUI"]=0xE7;
+    // Multi-mod keys (QMK KC_HYPR = HYPR(KC_NO), KC_MEH = MEH(KC_NO)): modded keycodes
+    // with no base key, so they work on any QMK firmware. Hyper is LCtl+LSft+LAlt+LGui;
+    // Meh is LCtl+LSft+LAlt. Handy as shortcut prefixes nothing else uses.
+    KC["HYPR"]=0x0F00; KC["MEH"]=0x0700;
 
     // Media / consumer / system (knob press defaults to MUTE = 0xA8)
     KC["PWR"]=0xA5;  KC["SLEP"]=0xA6; KC["WAKE"]=0xA7;
@@ -268,6 +272,7 @@ static const char* categoryOf(uint16_t c) {
     if (c >= 0x04 && c <= 0x1D) return "Alpha";                            // A-Z
     if (c >= 0xE0 && c <= 0xE7) return "Mods";                             // LCTL..RGUI
     if (c >= 0x7E00 && c <= 0x7E03) return "Mods";                         // Keychron Mac LOpt/ROpt/LCmd/RCmd
+    if (c == 0x0F00 || c == 0x0700) return "Mods";                         // HYPR, MEH
     if ((c >= 0x3A && c <= 0x45) || (c >= 0x68 && c <= 0x73)) return "Fn"; // F1-F24
     if ((c >= 0x1E && c <= 0x27) || (c >= 0x2D && c <= 0x38) ||
         (c >= 0x0200 && c <= 0x02FF)) return "Symbols";                    // digits, punct, shifted
@@ -315,7 +320,7 @@ const std::vector<KcCategory>& keycodeCategories() {
             std::sort(cat.entries.begin(), cat.entries.end(), [](const auto& a, const auto& b) {
                 // PC mods, then the Keychron Mac Option/Command keys (stock Mac layer).
                 static const char* ord[] = {"LCTL","LSFT","LALT","LGUI","RCTL","RSFT","RALT","RGUI",
-                                            "LOpt","LCmd","ROpt","RCmd"};
+                                            "LOpt","LCmd","ROpt","RCmd","HYPR","MEH"};
                 constexpr int N = (int)(sizeof(ord) / sizeof(*ord));
                 int ai = N, bi = N;
                 for (int i = 0; i < N; i++) {
@@ -381,6 +386,7 @@ static void buildDesc() {
     d("LCTL","Left Control"); d("LSFT","Left Shift");  d("LALT","Left Alt / Option");
     d("LGUI","Left GUI (Win / Command)"); d("RCTL","Right Control"); d("RSFT","Right Shift");
     d("RALT","Right Alt / AltGr / Option");  d("RGUI","Right GUI (Win / Command)");
+    d("HYPR","Hyper (Ctrl+Shift+Alt+GUI)");  d("MEH","Meh (Ctrl+Shift+Alt)");
     // Media / consumer
     d("PWR","Power");   d("SLEP","Sleep");  d("WAKE","Wake");
     d("MUTE","Mute");   d("VOLU","Volume Up"); d("VOLD","Volume Down");

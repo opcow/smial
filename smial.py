@@ -173,6 +173,9 @@ NAMES.update({
     "AG_SWAP": 0x7014, "AG_NORM": 0x7015, "AG_TOGG": 0x7016,
     "CG_SWAP": 0x701B, "CG_NORM": 0x701C, "CG_TOGG": 0x701D,
 })
+# Multi-mod keys: QMK KC_HYPR = HYPR(KC_NO) (LCtl+LSft+LAlt+LGui), KC_MEH = MEH(KC_NO)
+# (LCtl+LSft+LAlt). Modded keycodes with no base key, so any QMK firmware handles them.
+NAMES.update({"HYPR": 0x0F00, "MEH": 0x0700})
 CODE_TO_NAME = {v: k for k, v in NAMES.items()}
 
 # QMK keycode-range bases for MT/LT/OSM/modded builder forms.
