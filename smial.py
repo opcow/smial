@@ -54,9 +54,9 @@ Commands:
     load <name>                         apply a preset (writes only what differs)
     mine                                alias for `load mine`
 
-  RGB state indicators (capslock / capsword / winfn):
-    indicators                          show indicator on/off + colors
-    indicator <name> <on|off> [color]   set; color = "R G B" or "#rrggbb"
+  RGB state indicators (capslock, capsword, winfn, ...):
+    indicators                          show indicator on/off, colors + scope
+    indicator <name> <on|off> [color]   set; color = "R G B" or "#rrggbb" (scope kept)
 
     mine                                apply the author's personal setup
 
@@ -384,14 +384,55 @@ def parse_color(tokens):
     sys.exit("color must be 'R G B' (0-255 each) or '#rrggbb'")
 
 
+SCOPE_NAMES = ["board", "keys", "rows", "cols"]
+
+
+def ind_scope_to_json(r):
+    # GET_INDICATOR reply -> ("board"|"keys"|"rows"|"cols", items) in preset form.
+    scope, count = r[7], min(r[8], 4)
+    items = list(r[9:9 + count])
+    if scope >= len(SCOPE_NAMES) or scope == 0 or count == 0:
+        return "board", []
+    if scope == 1:
+        items = [[it >> 4, it & 0x0F] for it in items]
+    return SCOPE_NAMES[scope], items
+
+
+def ind_scope_from_json(ind):
+    # Preset entry -> (scope, count, items[4]) wire form. Missing scope = whole board.
+    name = ind.get("scope", "board")
+    if name not in SCOPE_NAMES:
+        sys.exit(f"Unknown indicator scope '{name}' (use board/keys/rows/cols)")
+    scope = SCOPE_NAMES.index(name)
+    items = ind.get("items", []) if scope else []
+    if scope == 1:
+        items = [(rc[0] << 4) | rc[1] for rc in items]
+    items = [int(x) & 0xFF for x in items[:4]]
+    return scope, len(items), items + [0] * (4 - len(items))
+
+
 def show_indicator(h, i):
     r = send(h, [CMD, GET_INDICATOR, i])
     en = "on " if r[3] else "off"
-    print(f"  [{i}] {IND_NAMES[i]:<12} {en}  color=({r[4]},{r[5]},{r[6]})  #{r[4]:02X}{r[5]:02X}{r[6]:02X}")
+    scope, items = ind_scope_to_json(r)
+    where = scope
+    if scope == "keys":
+        where += ": " + " ".join(f"r{a}c{b}" for a, b in items)
+    elif items:
+        where += ": " + " ".join(str(x) for x in items)
+    print(f"  [{i}] {IND_NAMES[i]:<12} {en}  color=({r[4]},{r[5]},{r[6]})  #{r[4]:02X}{r[5]:02X}{r[6]:02X}  {where}")
 
 
-def set_indicator(h, i, enabled, rgb):
-    send(h, [CMD, SET_INDICATOR, i, 1 if enabled else 0, rgb[0], rgb[1], rgb[2]])
+def set_indicator(h, i, enabled, rgb, scope=None):
+    # scope: (scope, count, items[4]) or None to keep the keyboard's current scope.
+    # SET_INDICATOR always writes scope/count/items, so omitting them would reset
+    # the indicator to whole-board.
+    if scope is None:
+        r = send(h, [CMD, GET_INDICATOR, i])
+        scope = (r[7], r[8], list(r[9:13]))
+    sc, count, items = scope
+    send(h, [CMD, SET_INDICATOR, i, 1 if enabled else 0, rgb[0], rgb[1], rgb[2],
+             sc, count, *items])
 
 
 # ----- Combos & key overrides -----
@@ -507,9 +548,12 @@ def read_config(h):
         })
     for i in range(len(IND_NAMES)):
         r = send(h, [CMD, GET_INDICATOR, i])
+        scope, items = ind_scope_to_json(r)
         preset["indicators"].append({
             "enabled": bool(r[3]),
             "color": f"#{r[4]:02X}{r[5]:02X}{r[6]:02X}",
+            "scope": scope,
+            "items": items,
         })
     # Full dynamic keymap (all layers, row-major) as keycode names, so a preset
     # can reproduce key->TD (and any other) assignments on stock firmware.
@@ -575,10 +619,12 @@ def write_config(h, preset):
             })
     for i, ind in enumerate(preset["indicators"][:len(IND_NAMES)]):
         c = cur["indicators"][i]
-        if c["enabled"] != ind["enabled"] or c["color"].upper() != ind["color"].upper():
+        want = ind_scope_from_json(ind)
+        if (c["enabled"] != ind["enabled"] or c["color"].upper() != ind["color"].upper()
+                or ind_scope_from_json(c) != want):
             n += 1
             r, g, b = parse_color([ind["color"]])
-            set_indicator(h, i, ind["enabled"], (r, g, b))
+            set_indicator(h, i, ind["enabled"], (r, g, b), want)
     if "keymap" in preset:
         for l, layer in enumerate(preset["keymap"][:LAYERS]):
             for i, name in enumerate(layer[:ROWS * COLS]):
