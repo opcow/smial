@@ -31,7 +31,7 @@ jobs:
             archive: smial-linux.tar.gz
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # tags, for the version fallback on manual builds
 
@@ -86,13 +86,13 @@ jobs:
           tar -czf ${{ matrix.archive }} -C dist .
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smial-${{ matrix.name }}
           path: ${{ matrix.archive }}
 
       - name: Upload to release
         if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ matrix.archive }}
