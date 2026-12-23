@@ -188,8 +188,11 @@ static void handle_cmd(uint8_t *data, uint8_t length) {
 }
 ```
 
-Make the runtime value take effect — e.g. add the tapping-term callback (needs
-`TAPPING_TERM_PER_KEY = yes`):
+Make the runtime value take effect — e.g. add the tapping-term callback. It needs
+`#define TAPPING_TERM_PER_KEY` in `config.h` (or `OPT_DEFS += -DTAPPING_TERM_PER_KEY` in
+`rules.mk`). Writing `TAPPING_TERM_PER_KEY = yes` in `rules.mk` does **not** work: it is a C
+macro, not a make feature flag, so QMK silently skips the callback and uses the compile-time
+`TAPPING_TERM`.
 
 ```c
 uint16_t get_tapping_term(uint16_t kc, keyrecord_t *r) { return user_config.tapping_term; }
@@ -203,12 +206,12 @@ That's a complete, working real-time setting. Everything else is more of the sam
 
 Each maps a `user_config` field (or bit) to a QMK hook; see the `rtcfg` keymap for full code.
 
-- **Global + per-slot tap-hold** — `#define PERMISSIVE_HOLD_PER_KEY` (and
-  `HOLD_ON_OTHER_KEY_PRESS_PER_KEY` / `RETRO_TAPPING_PER_KEY` / `QUICK_TAP_TERM_PER_KEY`) in
-  `config.h`, then return a runtime flag from `get_permissive_hold` / `get_hold_on_other_key_press`
-  / `get_retro_tapping` / `get_quick_tap_term`. For *per-tap-dance-slot* overrides, have those
-  callbacks (plus `get_tapping_term`) check whether the keycode is a tap-dance trigger
-  (`QK_TAP_DANCE <= kc < QK_TAP_DANCE + slots`) and return that slot's stored override if set,
+- **Global + per-slot tap-hold** — `#define TAPPING_TERM_PER_KEY`, `PERMISSIVE_HOLD_PER_KEY`
+  (and `HOLD_ON_OTHER_KEY_PRESS_PER_KEY` / `RETRO_TAPPING_PER_KEY` / `QUICK_TAP_TERM_PER_KEY`) in
+  `config.h`, then return a runtime value from `get_tapping_term` / `get_permissive_hold` /
+  `get_hold_on_other_key_press` / `get_retro_tapping` / `get_quick_tap_term`. For
+  *per-tap-dance-slot* overrides, have those callbacks check whether the keycode is a tap-dance
+  trigger (`QK_TAP_DANCE <= kc < QK_TAP_DANCE + slots`) and return that slot's stored override if set,
   else fall through to the global value — per-slot timing without per-physical-key storage.
 - **Runtime tap-dance slots** — give every slot the same `ACTION_TAP_DANCE_FN_ADVANCED`
   callbacks; read keycodes/mode/enable from `user_config` (`user_data` = slot index). Place
